@@ -1,0 +1,307 @@
+/* Twinlight Manor — gallery wall, gilt frames, gold on ink.
+   System serif only; no webfonts, no external assets. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: Georgia, 'Times New Roman', Times, serif;
+  color: #ece3cb;
+  background:
+    radial-gradient(1100px 520px at 50% -8%, rgba(233, 196, 106, 0.13), rgba(233, 196, 106, 0) 62%),
+    radial-gradient(900px 700px at 12% 110%, rgba(52, 72, 120, 0.25), rgba(52, 72, 120, 0) 60%),
+    radial-gradient(900px 700px at 88% 110%, rgba(52, 72, 120, 0.25), rgba(52, 72, 120, 0) 60%),
+    linear-gradient(180deg, #141824 0%, #10131e 46%, #0b0e16 100%);
+  overflow-x: hidden;
+}
+
+/* Subtle damask-ish wall pattern from layered gradients. */
+#wall {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 14px 6px;
+  background-image:
+    radial-gradient(rgba(236, 227, 203, 0.035) 1px, transparent 1.6px),
+    radial-gradient(rgba(236, 227, 203, 0.025) 1px, transparent 1.6px);
+  background-size: 46px 46px, 46px 46px;
+  background-position: 0 0, 23px 23px;
+}
+
+/* ---------------------------------------------------------------- HUD */
+
+#hud {
+  width: min(1240px, 100%);
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2.4vw, 34px);
+  padding: 8px 18px 10px;
+  background: linear-gradient(180deg, rgba(30, 34, 50, 0.92), rgba(19, 22, 34, 0.94));
+  border: 1px solid rgba(201, 168, 92, 0.45);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(236, 227, 203, 0.08);
+}
+
+.hud-brand { display: flex; flex-direction: column; line-height: 1.15; min-width: max-content; }
+.hud-title {
+  font-size: 21px;
+  letter-spacing: 0.04em;
+  color: #f0d896;
+  text-shadow: 0 1px 8px rgba(233, 196, 106, 0.35);
+}
+.hud-night { font-size: 13px; font-style: italic; color: #b9b29a; }
+
+.hud-stat { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.hud-label {
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #9d9682;
+}
+.hud-value { font-size: 25px; font-variant-numeric: tabular-nums; color: #f5eeda; }
+.hud-found .hud-value { color: #f0d896; }
+.hud-remain {
+  font-size: 13.5px;
+  font-style: italic;
+  color: #e9c46a;
+  white-space: nowrap;
+}
+
+.hud-timer { min-width: 128px; }
+.timer-track {
+  display: block;
+  width: 128px;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: rgba(236, 227, 203, 0.14);
+  overflow: hidden;
+}
+.timer-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #b98a3c, #e9c46a);
+  transition: width 0.25s linear;
+}
+.timer-fill.low { background: linear-gradient(90deg, #a83a4a, #e06a5a); }
+#hud-time.low { color: #f0937f; }
+
+.hud-combo .hud-value { color: #ffb45e; min-width: 52px; text-align: center; }
+.hud-combo.hot .hud-value { text-shadow: 0 0 14px rgba(255, 150, 60, 0.75); }
+
+.hud-actions { margin-left: auto; display: flex; gap: 8px; }
+.hud-btn {
+  font-family: inherit;
+  font-size: 15px;
+  color: #ece3cb;
+  background: linear-gradient(180deg, #2c3249, #1e2334);
+  border: 1px solid rgba(201, 168, 92, 0.55);
+  border-radius: 8px;
+  padding: 8px 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.05s;
+}
+.hud-btn:hover { border-color: #e9c46a; background: linear-gradient(180deg, #353d59, #242a40); }
+.hud-btn:active { transform: translateY(1px); }
+.hud-btn:disabled { opacity: 0.42; cursor: default; }
+.hud-btn.off { color: #8d8772; text-decoration: line-through; }
+
+/* ------------------------------------------------------------ gallery */
+
+#gallery {
+  position: relative;
+  display: flex;
+  gap: clamp(14px, 2.6vw, 36px);
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.painting { margin: 0; display: flex; flex-direction: column; align-items: center; }
+
+/* Gilt frame: layered gradients for carved gold, dark inner lip. */
+.frame {
+  padding: clamp(9px, 1.2vw, 15px);
+  border-radius: 6px;
+  background:
+    linear-gradient(135deg, #8a6a2f 0%, #d9b264 22%, #7d5f28 45%, #e9c97e 62%, #8a6a2f 82%, #c9a85c 100%);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.65),
+    0 4px 14px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 2px rgba(58, 42, 14, 0.85),
+    inset 0 0 22px rgba(58, 42, 14, 0.55);
+}
+.frame canvas {
+  display: block;
+  width: min(41vw, calc((100vh - 218px) * 0.882), 548px);
+  height: auto;
+  aspect-ratio: 600 / 680;
+  border: 3px solid #191410;
+  box-shadow: inset 0 0 0 1px rgba(233, 201, 126, 0.35);
+  cursor: crosshair;
+  background: #10182c;
+}
+
+.plaque {
+  margin-top: 9px;
+  padding: 4px 18px;
+  font-size: 14.5px;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  color: #2e2410;
+  background: linear-gradient(180deg, #e6cc8a, #c9a85c);
+  border: 1px solid #7d5f28;
+  border-radius: 3px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+.painting.shaking { animation: shake 0.34s ease; }
+
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  transform: translateX(-50%) translateY(8px);
+  padding: 7px 20px;
+  font-size: 17px;
+  font-style: italic;
+  color: #f5eeda;
+  background: rgba(16, 19, 30, 0.88);
+  border: 1px solid rgba(201, 168, 92, 0.6);
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.bad { border-color: rgba(224, 106, 90, 0.75); color: #f3c4b8; }
+
+/* ------------------------------------------------------------ overlays */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(7, 9, 16, 0.55);
+  backdrop-filter: blur(2.5px) brightness(0.82);
+  z-index: 10;
+}
+.overlay.hidden { display: none; }
+
+.card {
+  max-width: 560px;
+  width: 100%;
+  text-align: center;
+  padding: 34px 44px 30px;
+  background: linear-gradient(180deg, rgba(34, 39, 58, 0.97), rgba(20, 23, 36, 0.98));
+  border: 1px solid rgba(201, 168, 92, 0.65);
+  border-radius: 14px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(236, 227, 203, 0.1);
+}
+.card-kicker {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #c9a85c;
+}
+.card h1 {
+  margin: 0 0 10px;
+  font-size: 52px;
+  font-weight: normal;
+  letter-spacing: 0.02em;
+  color: #f0d896;
+  text-shadow: 0 2px 22px rgba(233, 196, 106, 0.4);
+}
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 34px;
+  font-weight: normal;
+  color: #f0d896;
+}
+.card-tagline { margin: 0 0 20px; font-size: 19px; font-style: italic; line-height: 1.45; color: #ddd3b4; }
+.card-line { font-size: 17px; color: #cfc6a8; margin: 6px 0; }
+.card-score { font-size: 20px; margin: 12px 0 20px; color: #ece3cb; }
+.card-score strong { color: #f0d896; font-size: 27px; }
+.card-hint { margin: 12px 0 0; font-size: 13.5px; color: #9d9682; }
+.win-rank {
+  margin: 4px 0 8px;
+  font-size: 27px;
+  font-style: italic;
+  color: #ffd98a;
+  text-shadow: 0 0 18px rgba(255, 190, 90, 0.45);
+}
+
+.howto {
+  text-align: left;
+  margin: 0 auto 24px;
+  max-width: 460px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #ddd3b4;
+}
+.howto p { margin: 0 0 10px; }
+.howto strong { color: #f0d896; }
+.howto .keys { text-align: center; margin-top: 16px; font-size: 14px; color: #b9b29a; }
+
+kbd {
+  font-family: inherit;
+  font-size: 0.92em;
+  padding: 1px 7px;
+  border: 1px solid rgba(201, 168, 92, 0.55);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: rgba(236, 227, 203, 0.08);
+  color: #f0d896;
+}
+
+.big-btn {
+  font-family: inherit;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  color: #2e2410;
+  background: linear-gradient(180deg, #f0d896, #c9a85c);
+  border: 1px solid #7d5f28;
+  border-radius: 10px;
+  padding: 13px 34px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 250, 230, 0.7);
+  transition: filter 0.15s, transform 0.05s;
+}
+.big-btn:hover { filter: brightness(1.07); }
+.big-btn:active { transform: translateY(1px); }
+
+#foot {
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-style: italic;
+  color: #8d8772;
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .hud-brand { display: none; }
+  .hud-value { font-size: 20px; }
+  .card h1 { font-size: 38px; }
+  .card { padding: 26px 22px 22px; }
+}

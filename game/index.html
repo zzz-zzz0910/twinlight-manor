@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twinlight Manor — a spot-the-difference mystery</title>
+<meta name="description" content="Two paintings of the same rainy manor. Only one of them is lying. Find every difference across five nights.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wall">
+  <header id="hud" aria-label="Game status">
+    <div class="hud-brand">
+      <span class="hud-title">Twinlight Manor</span>
+      <span class="hud-night" id="hud-night">Night 1 of 5</span>
+    </div>
+
+    <div class="hud-stat hud-found">
+      <span class="hud-label">Found</span>
+      <span class="hud-value" id="hud-found">0 / 6</span>
+      <span class="hud-remain" id="hud-remain">6 remain</span>
+    </div>
+
+    <div class="hud-stat hud-timer">
+      <span class="hud-label">Time</span>
+      <span class="hud-value" id="hud-time">2:30</span>
+      <span class="timer-track"><span class="timer-fill" id="timer-fill"></span></span>
+    </div>
+
+    <div class="hud-stat">
+      <span class="hud-label">Score</span>
+      <span class="hud-value" id="hud-score">0</span>
+    </div>
+
+    <div class="hud-stat hud-combo" id="hud-combo-wrap">
+      <span class="hud-label">Combo</span>
+      <span class="hud-value" id="hud-combo">—</span>
+    </div>
+
+    <div class="hud-actions">
+      <button type="button" id="btn-hint" class="hud-btn">Hint <span id="hud-hints">×3</span></button>
+      <button type="button" id="btn-pause" class="hud-btn" aria-label="Pause">❚❚</button>
+      <button type="button" id="btn-mute" class="hud-btn" aria-label="Mute">♪</button>
+      <button type="button" id="btn-restart" class="hud-btn" aria-label="Restart night">↺</button>
+    </div>
+  </header>
+
+  <main id="gallery">
+    <figure class="painting" id="frame-left">
+      <div class="frame">
+        <canvas id="panel-left" width="600" height="680"></canvas>
+      </div>
+      <figcaption class="plaque">I. The Manor, at Rest</figcaption>
+    </figure>
+
+    <figure class="painting" id="frame-right">
+      <div class="frame">
+        <canvas id="panel-right" width="600" height="680"></canvas>
+      </div>
+      <figcaption class="plaque">II. The Manor, Lying</figcaption>
+    </figure>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <!-- Title -->
+  <section class="overlay" id="overlay-title">
+    <div class="card card-title">
+      <p class="card-kicker">A spot-the-difference mystery in five nights</p>
+      <h1>Twinlight Manor</h1>
+      <p class="card-tagline">Two paintings of the same rainy manor.<br>Only one of them is lying.</p>
+      <div class="howto">
+        <p><strong>Click</strong> a detail that differs between the two paintings — on either canvas. A gold ring marks each lie you catch.</p>
+        <p>A wrong click costs <strong>5 seconds</strong> and breaks your combo. Streaks of finds pay bonus points.</p>
+        <p>Clear all <strong>five nights</strong> before the clock runs out. You have <strong>3 hints</strong> per night.</p>
+        <p class="keys"><kbd>Enter</kbd> start &nbsp; <kbd>H</kbd> hint &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>M</kbd> mute</p>
+      </div>
+      <button type="button" class="big-btn" id="btn-start">Enter the Gallery</button>
+    </div>
+  </section>
+
+  <!-- Night clear -->
+  <section class="overlay hidden" id="overlay-clear">
+    <div class="card">
+      <p class="card-kicker" id="clear-kicker">Night 1 cleared</p>
+      <h2 id="clear-heading">Every lie, caught.</h2>
+      <p class="card-line" id="clear-detail">Time bonus +0</p>
+      <p class="card-score">Score <strong id="clear-score">0</strong></p>
+      <button type="button" class="big-btn" id="btn-next">Next Night →</button>
+      <p class="card-hint">or press <kbd>Enter</kbd></p>
+    </div>
+  </section>
+
+  <!-- Time up -->
+  <section class="overlay hidden" id="overlay-fail">
+    <div class="card">
+      <p class="card-kicker" id="fail-kicker">Night 1</p>
+      <h2>The rain took the rest.</h2>
+      <p class="card-line" id="fail-detail">3 differences stayed hidden.</p>
+      <p class="card-score">Score <strong id="fail-score">0</strong></p>
+      <button type="button" class="big-btn" id="btn-retry">Try This Night Again</button>
+      <p class="card-hint">or press <kbd>Enter</kbd></p>
+    </div>
+  </section>
+
+  <!-- Victory -->
+  <section class="overlay hidden" id="overlay-win">
+    <div class="card card-win">
+      <p class="card-kicker">All five nights cleared</p>
+      <h2>The Manor Confesses</h2>
+      <p class="win-rank" id="win-rank">Master of the Manor</p>
+      <p class="card-score">Final score <strong id="win-score">0</strong></p>
+      <p class="card-line" id="win-detail">39 lies caught.</p>
+      <button type="button" class="big-btn" id="btn-again">Walk the Gallery Again</button>
+      <p class="card-hint">or press <kbd>Enter</kbd></p>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section class="overlay hidden" id="overlay-pause">
+    <div class="card">
+      <p class="card-kicker">Paused</p>
+      <h2>The rain holds its breath.</h2>
+      <button type="button" class="big-btn" id="btn-resume">Resume</button>
+      <p class="card-hint">or press <kbd>P</kbd></p>
+    </div>
+  </section>
+
+  <footer id="foot">
+    <span>Click either painting · wrong clicks cost 5s · <kbd>H</kbd> hint · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute</span>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

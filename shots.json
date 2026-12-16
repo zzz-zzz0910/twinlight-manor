@@ -1,0 +1,25 @@
+{
+  "viewport": { "width": 1280, "height": 800 },
+  "screenshots": [
+    {
+      "file": "screenshots/1-cover.jpg",
+      "query": "?shot=cover",
+      "description": "Night 2 mid-game: 3 of 7 differences ringed in gold, 4 remain, timer 1:47, combo showing"
+    },
+    {
+      "file": "screenshots/2-late-night.jpg",
+      "query": "?shot=late",
+      "description": "Night 4: 5 of 9 differences found, subtler lies still hiding"
+    },
+    {
+      "file": "screenshots/3-victory.jpg",
+      "query": "?shot=win",
+      "description": "Victory screen after all five nights, with rank and final score"
+    },
+    {
+      "file": "screenshots/4-title.jpg",
+      "query": "?shot=title",
+      "description": "Title card over the two paintings, with how-to-play"
+    }
+  ]
+}
