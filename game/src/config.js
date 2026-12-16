@@ -21,18 +21,24 @@ export const NIGHTS = [
     name: 'First Rain',
     seconds: 150,
     seed: 1103,
+    mood: 'slate',
+    flavour: 'The rain has only just begun to practise its lies.',
     diffs: ['moon', 'owl', 'wreath', 'fountain', 'crow', 'gate-lantern'],
   },
   {
     name: 'The Clock Room',
     seconds: 140,
     seed: 2207,
+    mood: 'indigo',
+    flavour: 'Somewhere above the hall, a clock disagrees with itself.',
     diffs: ['stars', 'clock', 'window-figure', 'cat', 'statue', 'puddle', 'smoke-left'],
   },
   {
     name: 'Ajar',
     seconds: 130,
     seed: 3313,
+    mood: 'teal',
+    flavour: 'Nothing in this house stays quite shut after midnight.',
     diffs: [
       'bat', 'tower-window-left', 'curtain', 'shutters',
       'gate-ajar', 'flowers', 'tree-lantern', 'dormer-left',
@@ -42,6 +48,8 @@ export const NIGHTS = [
     name: 'What the Garden Keeps',
     seconds: 120,
     seed: 4421,
+    mood: 'violet',
+    flavour: 'The garden keeps what the house would rather forget.',
     diffs: [
       'cloud-wisp', 'weathervane', 'tower-window-right', 'path-lantern',
       'roses', 'ivy', 'parcel', 'finial', 'puddle-right',
@@ -51,12 +59,61 @@ export const NIGHTS = [
     name: 'The Lying Painting',
     seconds: 110,
     seed: 5531,
+    mood: 'ember',
+    flavour: 'On the last night, even the lamplight takes sides.',
     diffs: [
       'smoke-right', 'dormer-right', 'window-box', 'mullion', 'shingle',
       'clock', 'cat', 'curtain', 'stars',
     ],
   },
 ];
+
+// Per-night atmosphere. Each night repaints the same manor under a
+// different sky, so progression is visible at a glance: slate-blue
+// first rain, indigo clock-room depth, teal-green garden damp,
+// violet dusk, and a near-black final night where the lamplight
+// burns warmer against the dark. Both panels of a night always
+// share one mood — the palette is never itself a difference.
+// `sky`/`lawn` are gradient stops top-to-bottom; `cloud` and `mist`
+// are rgb triplets; `rain` scales the animated rain's opacity and
+// `slant` its lean, so later nights feel like worse weather.
+export const MOODS = {
+  slate: {
+    sky: ['#0d1428', '#1a2745', '#30415f', '#42536e'],
+    cloud: '58,72,102', hill: '#141e30', treeline: '#121b2b',
+    lawn: ['#1e3527', '#16281c', '#0d1b12'],
+    mist: '168,182,208', rain: 0.16, slant: 0.010,
+  },
+  indigo: {
+    sky: ['#070b26', '#131c46', '#26336b', '#39477c'],
+    cloud: '46,56,104', hill: '#0e1430', treeline: '#0d1330',
+    lawn: ['#1b3226', '#13251a', '#0a1810'],
+    mist: '150,164,220', rain: 0.20, slant: 0.012,
+  },
+  teal: {
+    sky: ['#04161c', '#0a2a30', '#14424a', '#1f565c'],
+    cloud: '30,74,80', hill: '#08222a', treeline: '#07202a',
+    lawn: ['#173a2a', '#102a1e', '#081c12'],
+    mist: '140,200,196', rain: 0.23, slant: 0.014,
+  },
+  violet: {
+    sky: ['#130a28', '#26164a', '#3e2763', '#51366a'],
+    cloud: '76,52,110', hill: '#1c1038', treeline: '#1a0f34',
+    lawn: ['#1c2f26', '#13231b', '#0a1710'],
+    mist: '196,164,220', rain: 0.26, slant: 0.016,
+  },
+  ember: {
+    sky: ['#05060e', '#0c0e1c', '#181a2c', '#262238'],
+    cloud: '34,36,58', hill: '#090a16', treeline: '#080914',
+    lawn: ['#14261b', '#0e1d13', '#060f09'],
+    mist: '150,140,170', rain: 0.30, slant: 0.019,
+  },
+};
+
+// The clock starts warning well before it starts panicking:
+// amber under 45 seconds, red under 20.
+export const TIMER_WARN_SECONDS = 45;
+export const TIMER_LOW_SECONDS = 20;
 
 // Scoring. A find pays a flat amount plus a streak bonus that
 // grows with the current combo; a wrong click costs time rather

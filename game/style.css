@@ -91,11 +91,35 @@ body {
   background: linear-gradient(90deg, #b98a3c, #e9c46a);
   transition: width 0.25s linear;
 }
+.timer-fill.warn { background: linear-gradient(90deg, #c46a1e, #f0a13c); }
 .timer-fill.low { background: linear-gradient(90deg, #a83a4a, #e06a5a); }
+#hud-time.warn { color: #f5b45e; }
 #hud-time.low { color: #f0937f; }
+
+/* Lies-remaining pips: one dot per difference, gold once caught. */
+.hud-pips { display: flex; gap: 4px; margin: 3px 0 1px; min-height: 7px; }
+.hud-pips .pip {
+  width: 7px; height: 7px; border-radius: 50%;
+  border: 1px solid rgba(201, 168, 92, 0.65);
+  background: rgba(236, 227, 203, 0.10);
+}
+.hud-pips .pip.caught {
+  background: radial-gradient(circle at 35% 35%, #ffe9a8, #d9a83c);
+  border-color: #f0d896;
+  box-shadow: 0 0 6px rgba(240, 200, 100, 0.55);
+}
 
 .hud-combo .hud-value { color: #ffb45e; min-width: 52px; text-align: center; }
 .hud-combo.hot .hud-value { text-shadow: 0 0 14px rgba(255, 150, 60, 0.75); }
+/* Hand-drawn SVG flame beside the combo count — no emoji, the
+   gallery does not stock those. */
+.combo-flame {
+  display: inline-block;
+  width: 0.72em; height: 0.95em;
+  margin-left: 0.14em;
+  vertical-align: -0.08em;
+  filter: drop-shadow(0 0 5px rgba(255, 140, 40, 0.65));
+}
 
 .hud-actions { margin-left: auto; display: flex; gap: 8px; }
 .hud-btn {
@@ -241,6 +265,14 @@ body {
 }
 .card-tagline { margin: 0 0 20px; font-size: 19px; font-style: italic; line-height: 1.45; color: #ddd3b4; }
 .card-line { font-size: 17px; color: #cfc6a8; margin: 6px 0; }
+.card-flavour {
+  margin: -4px auto 10px;
+  max-width: 420px;
+  font-size: 16.5px;
+  font-style: italic;
+  line-height: 1.45;
+  color: #b9b29a;
+}
 .card-score { font-size: 20px; margin: 12px 0 20px; color: #ece3cb; }
 .card-score strong { color: #f0d896; font-size: 27px; }
 .card-hint { margin: 12px 0 0; font-size: 13.5px; color: #9d9682; }

@@ -13,6 +13,8 @@
 // burgundy to plum, never to neon — so a lie is fair to find but
 // never shouts.
 
+import { MOODS } from './config.js';
+
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function next() {
@@ -26,12 +28,20 @@ function mulberry32(seed) {
 const INK = '#10141f';
 const GOLD = '#e9c46a';
 
-export function drawManorPainting(ctx, w, h, variants, seed) {
+// The night's atmosphere (config.js MOODS), set per painting.
+// Both panels of a night share it, so it can colour the sky, the
+// lawn and the mist without ever becoming a difference itself.
+let mood = MOODS.slate;
+let moodName = 'slate';
+
+export function drawManorPainting(ctx, w, h, variants, seed, nightMood = 'slate') {
   const X = (n) => n * w;
   const Y = (n) => n * h;
   const S = (n) => n * w; // sizes scale with width
   const has = (key) => variants.has(key);
   const rand = mulberry32(seed);
+  moodName = MOODS[nightMood] ? nightMood : 'slate';
+  mood = MOODS[moodName];
 
   ctx.save();
   ctx.clearRect(0, 0, w, h);
@@ -39,6 +49,7 @@ export function drawManorPainting(ctx, w, h, variants, seed) {
   drawSky(ctx, w, h, X, Y, S, rand, has);
   drawManor(ctx, w, h, X, Y, S, rand, has);
   drawGarden(ctx, w, h, X, Y, S, rand, has);
+  drawMist(ctx, X, Y, S);
 
   // Painterly finish: a soft vignette and a whisper of static rain
   // baked into the painting itself (the animated rain is layered
@@ -48,7 +59,7 @@ export function drawManorPainting(ctx, w, h, variants, seed) {
   vig.addColorStop(1, 'rgba(4,6,14,0.42)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, w, h);
-  drawRainLayer(ctx, w, h, 0.35, seed, 0.16);
+  drawRainLayer(ctx, w, h, 0.35, seed, mood.rain * 0.8, mood.slant);
 
   ctx.restore();
 }
@@ -57,10 +68,10 @@ export function drawManorPainting(ctx, w, h, variants, seed) {
 
 function drawSky(ctx, w, h, X, Y, S, rand, has) {
   const sky = ctx.createLinearGradient(0, 0, 0, Y(0.72));
-  sky.addColorStop(0, '#0a0f24');
-  sky.addColorStop(0.45, '#16223f');
-  sky.addColorStop(0.78, '#2b3c5e');
-  sky.addColorStop(1, '#3d4f6e');
+  sky.addColorStop(0, mood.sky[0]);
+  sky.addColorStop(0.45, mood.sky[1]);
+  sky.addColorStop(0.78, mood.sky[2]);
+  sky.addColorStop(1, mood.sky[3]);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, Y(0.72));
 
@@ -93,8 +104,38 @@ function drawSky(ctx, w, h, X, Y, S, rand, has) {
   drawClouds(ctx, X, Y, S, has);
   if (has('bat')) drawBat(ctx, X(0.305), Y(0.16), S(0.035));
 
+  // Far hills first — two sleeping ridges and a neighbour's
+  // roofline — then the nearer treeline over them, so the manor
+  // sits in a valley instead of against a flat backdrop. Fixed
+  // shapes, no rand: identical in both paintings by construction.
+  ctx.fillStyle = mood.hill;
+  ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(0, Y(0.68));
+  ctx.quadraticCurveTo(X(0.16), Y(0.52), X(0.38), Y(0.615));
+  ctx.quadraticCurveTo(X(0.55), Y(0.545), X(0.74), Y(0.62));
+  ctx.quadraticCurveTo(X(0.9), Y(0.555), w, Y(0.625));
+  ctx.lineTo(w, Y(0.68));
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(0, Y(0.68));
+  ctx.quadraticCurveTo(X(0.1), Y(0.575), X(0.3), Y(0.64));
+  ctx.lineTo(X(0.845), Y(0.64));
+  ctx.lineTo(X(0.875), Y(0.6));
+  ctx.lineTo(X(0.905), Y(0.64));
+  ctx.quadraticCurveTo(X(0.96), Y(0.6), w, Y(0.65));
+  ctx.lineTo(w, Y(0.68));
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  // One lit window in that far roofline, same in both paintings.
+  ctx.fillStyle = 'rgba(255,214,140,0.75)';
+  ctx.fillRect(X(0.868), Y(0.622), X(0.012), Y(0.014));
+
   // Distant treeline silhouette behind the manor.
-  ctx.fillStyle = '#111a2c';
+  ctx.fillStyle = mood.treeline;
   ctx.beginPath();
   ctx.moveTo(0, Y(0.68));
   for (let x = 0; x <= 1.001; x += 0.04) {
@@ -137,7 +178,7 @@ function drawMoon(ctx, X, Y, S, has) {
   // The lie: in the right painting the moon is a crescent — a
   // sky-coloured disc bites into it from the upper right.
   if (has('moon')) {
-    ctx.fillStyle = '#101a33';
+    ctx.fillStyle = mood.sky[1];
     ctx.beginPath();
     ctx.arc(mx + r * 0.52, my - r * 0.34, r * 0.86, 0, Math.PI * 2);
     ctx.fill();
@@ -146,8 +187,8 @@ function drawMoon(ctx, X, Y, S, has) {
 
 function cloudPuff(ctx, cx, cy, r, alpha) {
   const g = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
-  g.addColorStop(0, `rgba(52,66,96,${alpha})`);
-  g.addColorStop(1, 'rgba(52,66,96,0)');
+  g.addColorStop(0, `rgba(${mood.cloud},${alpha})`);
+  g.addColorStop(1, `rgba(${mood.cloud},0)`);
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.ellipse(cx, cy, r * 1.7, r * 0.62, 0, 0, Math.PI * 2);
@@ -242,9 +283,12 @@ function drawWindow(ctx, X, Y, S, cx, cy, ww, wh, opts = {}) {
       x + wpx / 2, y + hpx * 0.42, S(0.006),
       x + wpx / 2, y + hpx / 2, wpx * 0.95,
     );
-    g.addColorStop(0, '#ffe3a1');
-    g.addColorStop(0.55, '#f2bc5e');
-    g.addColorStop(1, '#c07f33');
+    // The final night's lamps burn deeper orange against the
+    // near-black sky; earlier nights keep a paler gold.
+    const ember = moodName === 'ember';
+    g.addColorStop(0, ember ? '#ffd98a' : '#ffe3a1');
+    g.addColorStop(0.55, ember ? '#f09a3c' : '#f2bc5e');
+    g.addColorStop(1, ember ? '#a85a1e' : '#c07f33');
     ctx.fillStyle = g;
     ctx.fillRect(x, y, wpx, hpx);
     // Warm spill onto the wall below.
@@ -795,9 +839,9 @@ function drawLantern(ctx, X, Y, S, cx, cy, flames) {
 function drawGarden(ctx, w, h, X, Y, S, rand, has) {
   // Lawn.
   const lawn = ctx.createLinearGradient(0, Y(0.68), 0, h);
-  lawn.addColorStop(0, '#1d3325');
-  lawn.addColorStop(0.5, '#152619');
-  lawn.addColorStop(1, '#0c1a11');
+  lawn.addColorStop(0, mood.lawn[0]);
+  lawn.addColorStop(0.5, mood.lawn[1]);
+  lawn.addColorStop(1, mood.lawn[2]);
   ctx.fillStyle = lawn;
   ctx.fillRect(0, Y(0.68), w, h - Y(0.68));
   // Wet-grass sparkle.
@@ -885,6 +929,20 @@ function puddleBase(ctx, X, Y, S, cx, cy, rx) {
   ctx.beginPath();
   ctx.ellipse(X(cx), Y(cy), S(rx), S(rx * 0.34), 0, 0, Math.PI * 2);
   ctx.fill();
+  // Bright rim where the water meets wet grass, and a soft sky
+  // sheen across the top half — puddles are mirrors, not holes.
+  ctx.strokeStyle = 'rgba(190,214,245,0.4)';
+  ctx.lineWidth = Math.max(1, S(0.002));
+  ctx.beginPath();
+  ctx.ellipse(X(cx), Y(cy), S(rx * 0.97), S(rx * 0.325), 0, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.stroke();
+  const sheen = ctx.createLinearGradient(0, Y(cy - rx * 0.34), 0, Y(cy + rx * 0.1));
+  sheen.addColorStop(0, 'rgba(200,220,250,0.20)');
+  sheen.addColorStop(1, 'rgba(200,220,250,0)');
+  ctx.fillStyle = sheen;
+  ctx.beginPath();
+  ctx.ellipse(X(cx), Y(cy - rx * 0.08), S(rx * 0.88), S(rx * 0.24), 0, 0, Math.PI * 2);
+  ctx.fill();
   // Rain rings.
   ctx.strokeStyle = 'rgba(190,210,240,0.35)';
   ctx.lineWidth = Math.max(1, S(0.0016));
@@ -899,31 +957,61 @@ function drawPuddles(ctx, X, Y, S, has) {
   puddleBase(ctx, X, Y, S, 0.295, 0.9, 0.085);
   // Left puddle normally mirrors a warm window; the lie mirrors
   // the moon instead — a pale disc with a shimmering tail.
+  // A lantern's reflection trembles at the puddle's near edge in
+  // both paintings — the path lantern stands just uphill of it.
+  const lanternShimmer = (cx, topY, strength) => {
+    for (let i = 0; i < 5; i++) {
+      const ww = (0.014 - i * 0.0016) * strength;
+      ctx.fillStyle = `rgba(255,196,96,${0.5 - i * 0.08})`;
+      ctx.fillRect(X(cx - ww / 2 + (i % 2 ? 0.0016 : -0.0016)), Y(topY + i * 0.0062), X(ww), Math.max(1, S(0.0024)));
+    }
+  };
   if (has('puddle')) {
-    ctx.fillStyle = 'rgba(240,238,210,0.85)';
+    // The moon, mirrored: a bright disc with a broken silver
+    // tail running down the water toward the viewer.
+    const mg = ctx.createRadialGradient(X(0.295), Y(0.894), S(0.004), X(0.295), Y(0.894), S(0.045));
+    mg.addColorStop(0, 'rgba(245,242,218,0.55)');
+    mg.addColorStop(1, 'rgba(245,242,218,0)');
+    ctx.fillStyle = mg;
     ctx.beginPath();
-    ctx.ellipse(X(0.295), Y(0.895), S(0.02), S(0.007), 0, 0, Math.PI * 2);
+    ctx.ellipse(X(0.295), Y(0.898), S(0.045), S(0.02), 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(240,238,210,0.35)';
-    for (let i = 0; i < 4; i++) {
-      const ww = 0.016 - i * 0.003;
-      ctx.fillRect(X(0.295 - ww / 2), Y(0.903 + i * 0.006), X(ww), Math.max(1, S(0.002)));
+    ctx.fillStyle = 'rgba(248,245,224,0.95)';
+    ctx.beginPath();
+    ctx.ellipse(X(0.295), Y(0.894), S(0.023), S(0.008), 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 5; i++) {
+      const ww = 0.02 - i * 0.0032;
+      ctx.fillStyle = `rgba(240,238,210,${0.55 - i * 0.09})`;
+      ctx.fillRect(X(0.295 - ww / 2 + (i % 2 ? 0.002 : -0.002)), Y(0.903 + i * 0.006), X(ww), Math.max(1, S(0.0024)));
     }
   } else {
-    ctx.fillStyle = 'rgba(242,188,94,0.4)';
-    for (let i = 0; i < 4; i++) {
-      const ww = 0.02 - i * 0.0035;
-      ctx.fillRect(X(0.295 - ww / 2), Y(0.89 + i * 0.007), X(ww), Math.max(1, S(0.0024)));
+    // Honest water mirrors the warm windows instead: a taller,
+    // richer column of gold, unmistakably not moonlight.
+    for (let i = 0; i < 6; i++) {
+      const ww = 0.026 - i * 0.0034;
+      ctx.fillStyle = `rgba(242,188,94,${0.62 - i * 0.08})`;
+      ctx.fillRect(X(0.295 - ww / 2 + (i % 2 ? 0.0022 : -0.0022)), Y(0.886 + i * 0.0068), X(ww), Math.max(1, S(0.003)));
     }
+    lanternShimmer(0.345, 0.9, 0.8);
   }
 
   puddleBase(ctx, X, Y, S, 0.705, 0.915, 0.075);
-  // Right puddle is plain water — unless a window glitters in it.
+  lanternShimmer(0.668, 0.902, 1);
+  // Right puddle is plain water — unless a window glitters in it,
+  // a second, brighter column beside the lantern's own.
   if (has('puddle-right')) {
-    ctx.fillStyle = 'rgba(255,205,120,0.75)';
-    for (let i = 0; i < 5; i++) {
-      const ww = 0.018 - Math.abs(i - 2) * 0.003;
-      ctx.fillRect(X(0.705 - ww / 2), Y(0.9 + i * 0.007), X(ww), Math.max(1, S(0.0026)));
+    const wg = ctx.createRadialGradient(X(0.718), Y(0.912), S(0.004), X(0.718), Y(0.912), S(0.04));
+    wg.addColorStop(0, 'rgba(255,214,140,0.5)');
+    wg.addColorStop(1, 'rgba(255,214,140,0)');
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.ellipse(X(0.718), Y(0.914), S(0.04), S(0.017), 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 6; i++) {
+      const ww = 0.024 - Math.abs(i - 2) * 0.0032;
+      ctx.fillStyle = `rgba(255,210,128,${0.85 - i * 0.1})`;
+      ctx.fillRect(X(0.718 - ww / 2 + (i % 2 ? 0.002 : -0.002)), Y(0.898 + i * 0.0068), X(ww), Math.max(1, S(0.003)));
     }
   }
 }
@@ -994,65 +1082,146 @@ function drawStatue(ctx, X, Y, S, orb) {
   ctx.fillRect(X(cx - 0.032), Y(0.876), X(0.064), Y(0.038));
   ctx.fillStyle = '#454c64';
   ctx.fillRect(X(cx - 0.042), Y(0.914), X(0.084), Y(0.012));
-  // Robed figure, stone-grey with a moonlit edge.
+  // A worn inscription panel on the pedestal face.
+  ctx.strokeStyle = 'rgba(180,190,218,0.35)';
+  ctx.lineWidth = Math.max(1, S(0.0018));
+  ctx.strokeRect(X(cx - 0.022), Y(0.884), X(0.044), Y(0.024));
+  ctx.strokeStyle = 'rgba(180,190,218,0.22)';
+  for (const ly of [0.891, 0.897, 0.903]) {
+    ctx.beginPath();
+    ctx.moveTo(X(cx - 0.016), Y(ly));
+    ctx.lineTo(X(cx + 0.016), Y(ly));
+    ctx.stroke();
+  }
+  // Robed figure, stone-grey with a moonlit edge. The silhouette
+  // is built in pieces — skirt, waist, chest, shoulders — so she
+  // reads as a carved woman rather than a traffic cone in a cloak.
   const g = ctx.createLinearGradient(X(cx - 0.04), 0, X(cx + 0.04), 0);
   g.addColorStop(0, '#4c546e');
   g.addColorStop(0.55, '#6a7290');
   g.addColorStop(1, '#3a4058');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.moveTo(X(cx - 0.036), Y(0.864));
-  ctx.quadraticCurveTo(X(cx - 0.03), Y(0.79), X(cx - 0.016), Y(0.758));
-  ctx.quadraticCurveTo(X(cx), Y(0.744), X(cx + 0.016), Y(0.758));
-  ctx.quadraticCurveTo(X(cx + 0.03), Y(0.79), X(cx + 0.036), Y(0.864));
+  ctx.moveTo(X(cx - 0.037), Y(0.864));
+  ctx.quadraticCurveTo(X(cx - 0.034), Y(0.815), X(cx - 0.02), Y(0.79));
+  ctx.quadraticCurveTo(X(cx - 0.023), Y(0.772), X(cx - 0.017), Y(0.758));
+  ctx.quadraticCurveTo(X(cx), Y(0.748), X(cx + 0.017), Y(0.758));
+  ctx.quadraticCurveTo(X(cx + 0.023), Y(0.772), X(cx + 0.02), Y(0.79));
+  ctx.quadraticCurveTo(X(cx + 0.034), Y(0.815), X(cx + 0.037), Y(0.864));
   ctx.closePath();
   ctx.fill();
-  // Drapery folds.
-  ctx.strokeStyle = 'rgba(24,28,42,0.5)';
-  ctx.lineWidth = Math.max(1, S(0.002));
-  for (const dx of [-0.018, -0.006, 0.008, 0.02]) {
-    ctx.beginPath();
-    ctx.moveTo(X(cx + dx * 0.6), Y(0.78));
-    ctx.quadraticCurveTo(X(cx + dx), Y(0.82), X(cx + dx * 1.25), Y(0.862));
-    ctx.stroke();
-  }
-  // Shoulders, then head with hair bun, bowed.
-  ctx.fillStyle = '#5d6684';
-  ctx.beginPath();
-  ctx.ellipse(X(cx), Y(0.762), S(0.026), S(0.014), 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#828cab';
-  ctx.beginPath();
-  ctx.arc(X(cx), Y(0.736), S(0.018), 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(X(cx - 0.013), Y(0.723), S(0.010), 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(220,228,248,0.35)';
-  ctx.lineWidth = Math.max(1, S(0.002));
-  ctx.beginPath();
-  ctx.arc(X(cx), Y(0.736), S(0.018), Math.PI * 1.1, Math.PI * 1.75);
-  ctx.stroke();
-  // Outstretched arm, toward the path where it can be seen.
-  // Empty-handed normally; holding light in the lie.
-  ctx.strokeStyle = '#767f9c';
-  ctx.lineWidth = S(0.012);
+  // A diagonal sash of drapery across the chest, and a knotted
+  // belt at the waist — two carved details that break the cone.
+  ctx.strokeStyle = 'rgba(28,32,48,0.55)';
+  ctx.lineWidth = S(0.009);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(X(cx - 0.014), Y(0.768));
-  ctx.quadraticCurveTo(X(cx - 0.038), Y(0.78), X(cx - 0.046), Y(0.798));
+  ctx.moveTo(X(cx - 0.018), Y(0.764));
+  ctx.quadraticCurveTo(X(cx + 0.002), Y(0.784), X(cx + 0.02), Y(0.8));
   ctx.stroke();
+  ctx.strokeStyle = 'rgba(196,206,232,0.4)';
+  ctx.lineWidth = Math.max(1, S(0.0022));
+  ctx.beginPath();
+  ctx.moveTo(X(cx - 0.018), Y(0.76));
+  ctx.quadraticCurveTo(X(cx + 0.002), Y(0.78), X(cx + 0.02), Y(0.796));
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(24,28,42,0.65)';
+  ctx.lineWidth = S(0.005);
+  ctx.beginPath();
+  ctx.moveTo(X(cx - 0.021), Y(0.794));
+  ctx.quadraticCurveTo(X(cx), Y(0.8), X(cx + 0.021), Y(0.794));
+  ctx.stroke();
+  ctx.fillStyle = '#7c86a4';
+  ctx.beginPath();
+  ctx.ellipse(X(cx), Y(0.798), S(0.006), S(0.0075), 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Drapery folds, alternating shadow and moonlit ridge so the
+  // skirt looks gathered rather than poured.
+  for (const dx of [-0.02, -0.009, 0.003, 0.014, 0.024]) {
+    ctx.strokeStyle = 'rgba(24,28,42,0.5)';
+    ctx.lineWidth = Math.max(1, S(0.002));
+    ctx.beginPath();
+    ctx.moveTo(X(cx + dx * 0.55), Y(0.802));
+    ctx.quadraticCurveTo(X(cx + dx), Y(0.832), X(cx + dx * 1.3), Y(0.862));
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(205,214,238,0.28)';
+    ctx.beginPath();
+    ctx.moveTo(X(cx + dx * 0.55 + 0.0035), Y(0.804));
+    ctx.quadraticCurveTo(X(cx + dx + 0.0035), Y(0.834), X(cx + dx * 1.3 + 0.0035), Y(0.862));
+    ctx.stroke();
+  }
+  // Hem shadow where the robe meets the plinth.
+  ctx.fillStyle = 'rgba(16,19,30,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(X(cx), Y(0.862), S(0.037), S(0.006), 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Neck, then shoulders sloping away from it.
+  ctx.fillStyle = '#6d7694';
+  ctx.fillRect(X(cx - 0.006), Y(0.744), X(0.012), Y(0.016));
+  ctx.fillStyle = '#5d6684';
+  ctx.beginPath();
+  ctx.ellipse(X(cx), Y(0.762), S(0.027), S(0.013), 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Head, bowed a little toward the path; hair swept into a bun
+  // with a carved wave, face in shadow except one moonlit cheek.
+  ctx.fillStyle = '#828cab';
+  ctx.beginPath();
+  ctx.ellipse(X(cx - 0.002), Y(0.734), S(0.0165), S(0.019), 0.12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#565f7c';
+  ctx.beginPath();
+  ctx.arc(X(cx - 0.002), Y(0.722), S(0.016), Math.PI * 0.95, Math.PI * 2.05);
+  ctx.quadraticCurveTo(X(cx - 0.002), Y(0.73), X(cx - 0.018), Y(0.726));
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(X(cx + 0.013), Y(0.718), S(0.0095), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(220,228,248,0.45)';
+  ctx.lineWidth = Math.max(1, S(0.002));
+  ctx.beginPath();
+  ctx.arc(X(cx - 0.002), Y(0.734), S(0.0165), Math.PI * 1.05, Math.PI * 1.7);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(30,34,52,0.5)';
+  ctx.beginPath();
+  ctx.arc(X(cx - 0.008), Y(0.74), S(0.007), Math.PI * 0.2, Math.PI * 0.8);
+  ctx.stroke();
+  // Far arm folded across the waist, gathering the robe.
+  ctx.strokeStyle = '#646e8c';
+  ctx.lineWidth = S(0.0105);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(X(cx + 0.02), Y(0.77));
+  ctx.quadraticCurveTo(X(cx + 0.028), Y(0.79), X(cx + 0.012), Y(0.8));
+  ctx.stroke();
+  // Outstretched arm, toward the path where it can be seen, with
+  // a small open hand. Empty normally; holding light in the lie.
+  ctx.strokeStyle = '#767f9c';
+  ctx.lineWidth = S(0.011);
+  ctx.beginPath();
+  ctx.moveTo(X(cx - 0.016), Y(0.766));
+  ctx.quadraticCurveTo(X(cx - 0.038), Y(0.776), X(cx - 0.046), Y(0.794));
+  ctx.stroke();
+  ctx.fillStyle = '#8b95b2';
+  ctx.beginPath();
+  ctx.ellipse(X(cx - 0.048), Y(0.797), S(0.0075), S(0.0045), -0.5, 0, Math.PI * 2);
+  ctx.fill();
   if (orb) {
-    const glow = ctx.createRadialGradient(X(cx - 0.048), Y(0.79), 1, X(cx - 0.048), Y(0.79), S(0.05));
-    glow.addColorStop(0, 'rgba(255,220,150,0.8)');
-    glow.addColorStop(1, 'rgba(255,220,150,0)');
+    const glow = ctx.createRadialGradient(X(cx - 0.048), Y(0.786), 1, X(cx - 0.048), Y(0.786), S(0.068));
+    glow.addColorStop(0, 'rgba(255,220,150,0.9)');
+    glow.addColorStop(0.4, 'rgba(255,205,120,0.38)');
+    glow.addColorStop(1, 'rgba(255,205,120,0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(X(cx - 0.048), Y(0.79), S(0.05), 0, Math.PI * 2);
+    ctx.arc(X(cx - 0.048), Y(0.786), S(0.068), 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ffe9b8';
+    ctx.fillStyle = '#fff3cf';
     ctx.beginPath();
-    ctx.arc(X(cx - 0.048), Y(0.79), S(0.012), 0, Math.PI * 2);
+    ctx.arc(X(cx - 0.048), Y(0.786), S(0.0155), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    ctx.arc(X(cx - 0.053), Y(0.781), S(0.005), 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -1122,6 +1291,35 @@ function drawTree(ctx, X, Y, S, rand, cx, dir) {
     ctx.beginPath();
     ctx.ellipse(X(bx), Y(by), S(rad), S(rad * 0.82), 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+  // Leaf-cluster texture over the puffs: darker pockets low in
+  // the canopy, moonlit flecks high in it, so the crown reads as
+  // thousands of wet leaves instead of one green cloud. Rolled
+  // from the shared rand, so both paintings grow the same tree.
+  for (let i = 0; i < 90; i++) {
+    const a = rand() * Math.PI * 2;
+    const rr = Math.sqrt(rand());
+    const lx = cx + Math.cos(a) * rr * 0.078;
+    const ly = 0.35 + Math.sin(a) * rr * 0.086;
+    const lit = ly < 0.35 && rand() > 0.35;
+    ctx.fillStyle = lit
+      ? `rgba(126,176,138,${0.16 + rand() * 0.22})`
+      : `rgba(8,20,12,${0.18 + rand() * 0.2})`;
+    ctx.beginPath();
+    ctx.ellipse(X(lx), Y(ly), S(0.006 + rand() * 0.009), S(0.004 + rand() * 0.006), a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // A few brighter leaf arcs catching the moon along the crown.
+  ctx.strokeStyle = 'rgba(170,214,178,0.35)';
+  ctx.lineWidth = Math.max(1, S(0.0018));
+  for (let i = 0; i < 14; i++) {
+    const a = Math.PI * (1.05 + rand() * 0.85);
+    const rr = 0.055 + rand() * 0.03;
+    const lx = cx + Math.cos(a) * rr;
+    const ly = 0.35 + Math.sin(a) * rr * 1.05;
+    ctx.beginPath();
+    ctx.arc(X(lx), Y(ly), S(0.008 + rand() * 0.007), Math.PI * 1.1, Math.PI * 1.8);
+    ctx.stroke();
   }
   ctx.strokeStyle = 'rgba(190,215,200,0.22)';
   ctx.lineWidth = Math.max(1, S(0.0022));
@@ -1281,35 +1479,64 @@ function drawFence(ctx, X, Y, S, has) {
 }
 
 function drawCat(ctx, X, Y, S, tailRight) {
-  const cx = 0.605;
+  const cx = 0.6;
   const cy = 0.795;
-  // Tail first, curling to one side or the other — that is the lie.
-  ctx.strokeStyle = '#262c40';
-  ctx.lineWidth = S(0.011);
-  ctx.lineCap = 'round';
-  const dir = tailRight ? 1 : -1;
+  // A pale wet patch under the cat — moonlight on soaked grass —
+  // so the near-black silhouette, tail included, has something
+  // lighter to be read against whichever way the tail curls.
+  const patch = ctx.createRadialGradient(X(cx), Y(cy + 0.03), S(0.01), X(cx), Y(cy + 0.03), S(0.085));
+  patch.addColorStop(0, 'rgba(150,175,205,0.11)');
+  patch.addColorStop(1, 'rgba(150,175,205,0)');
+  ctx.fillStyle = patch;
   ctx.beginPath();
-  ctx.moveTo(X(cx + dir * 0.012), Y(cy + 0.028));
+  ctx.ellipse(X(cx), Y(cy + 0.03), S(0.085), S(0.038), 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Tail first, curling high to one side or the other — that is
+  // the lie, so it is drawn thick, lifted clear of the body, and
+  // finished with a pale tip the eye can track across panels.
+  const dir = tailRight ? 1 : -1;
+  ctx.strokeStyle = '#2b3249';
+  ctx.lineWidth = S(0.0145);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(X(cx + dir * 0.014), Y(cy + 0.03));
   ctx.quadraticCurveTo(
-    X(cx + dir * 0.044), Y(cy + 0.036),
-    X(cx + dir * 0.042), Y(cy - 0.014),
+    X(cx + dir * 0.058), Y(cy + 0.038),
+    X(cx + dir * 0.056), Y(cy - 0.026),
   );
   ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,205,240,0.45)';
+  ctx.lineWidth = Math.max(1, S(0.0026));
+  ctx.beginPath();
+  ctx.moveTo(X(cx + dir * 0.05), Y(cy + 0.03));
+  ctx.quadraticCurveTo(X(cx + dir * 0.062), Y(cy + 0.002), X(cx + dir * 0.058), Y(cy - 0.024));
+  ctx.stroke();
+  ctx.fillStyle = '#93a3c4';
+  ctx.beginPath();
+  ctx.ellipse(X(cx + dir * 0.056), Y(cy - 0.03), S(0.006), S(0.008), dir * 0.3, 0, Math.PI * 2);
+  ctx.fill();
   // Sitting body, haunch, chest — near-black, but with a moonlit
   // rim so the silhouette (and its tail) reads against the lawn.
   const fur = ctx.createLinearGradient(X(cx - 0.03), 0, X(cx + 0.03), 0);
-  fur.addColorStop(0, '#232838');
-  fur.addColorStop(0.55, '#31384e');
-  fur.addColorStop(1, '#1d2233');
+  fur.addColorStop(0, '#1a1f2e');
+  fur.addColorStop(0.55, '#262d42');
+  fur.addColorStop(1, '#141926');
   ctx.fillStyle = fur;
   ctx.beginPath();
   ctx.ellipse(X(cx), Y(cy + 0.012), S(0.028), S(0.034), 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(190,205,240,0.4)';
-  ctx.lineWidth = Math.max(1, S(0.0022));
+  ctx.strokeStyle = 'rgba(190,205,240,0.55)';
+  ctx.lineWidth = Math.max(1.2, S(0.0028));
   ctx.beginPath();
-  ctx.ellipse(X(cx), Y(cy + 0.012), S(0.028), S(0.034), 0, Math.PI * 1.05, Math.PI * 1.8);
+  ctx.ellipse(X(cx), Y(cy + 0.012), S(0.028), S(0.034), 0, Math.PI * 1.02, Math.PI * 1.85);
   ctx.stroke();
+  // Pale chest bib, so the front of the cat separates from the
+  // dark lawn even where the tail is not.
+  ctx.fillStyle = 'rgba(160,175,205,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(X(cx + 0.014), Y(cy + 0.014), S(0.0065), S(0.012), 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = fur;
   ctx.beginPath();
   ctx.ellipse(X(cx - 0.02), Y(cy + 0.032), S(0.02), S(0.014), 0, 0, Math.PI * 2);
   ctx.fill();
@@ -1393,19 +1620,38 @@ function drawFlowerbeds(ctx, X, Y, S, rand, violet) {
   bed(0.61, 0.94, ['#c85a6a', '#e6e2f2', '#e9a13c']);
 }
 
+// Low mist lying over the garden: two soft horizontal bands, one
+// at the manor's feet and one across the fence line. Painted over
+// the garden but under the vignette; identical in both panels, and
+// thin enough that no lie can hide inside it.
+function drawMist(ctx, X, Y, S) {
+  const band = (cy, rx, ry, alpha) => {
+    const g = ctx.createRadialGradient(X(0.5), Y(cy), S(0.05), X(0.5), Y(cy), S(rx));
+    g.addColorStop(0, `rgba(${mood.mist},${alpha})`);
+    g.addColorStop(1, `rgba(${mood.mist},0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(X(0.5), Y(cy), S(rx), S(ry), 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  band(0.685, 0.62, 0.045, 0.18);
+  band(0.79, 0.58, 0.035, 0.13);
+  band(0.93, 0.66, 0.04, 0.08);
+}
+
 // ---------------------------------------------------------------- rain
 
 // One layer of slanted rain streaks. `phase` advances with time in
 // main.js; both panels receive the same phase and seed, so the
 // rain is pixel-identical over the two paintings and can never be
 // mistaken for a difference.
-export function drawRainLayer(ctx, w, h, phase, seed, alpha) {
+export function drawRainLayer(ctx, w, h, phase, seed, alpha, slantFrac = 0.012) {
   const rand = mulberry32(seed * 7919 + 13);
   ctx.save();
   ctx.strokeStyle = `rgba(190,208,238,${alpha})`;
   ctx.lineWidth = Math.max(1, w * 0.0016);
   ctx.lineCap = 'round';
-  const slant = w * 0.012;
+  const slant = w * slantFrac;
   const len = h * 0.028;
   ctx.beginPath();
   for (let i = 0; i < 130; i++) {

@@ -6,7 +6,10 @@
 // found lies, and the hover magnifier. Timer, scoring and the
 // night-to-night flow all live here.
 
-import { NIGHTS, PANEL_W, PANEL_H, SCORE, rankFor } from './config.js';
+import {
+  NIGHTS, PANEL_W, PANEL_H, SCORE, rankFor,
+  MOODS, TIMER_WARN_SECONDS, TIMER_LOW_SECONDS,
+} from './config.js';
 import { diffsForNight, variantSetFor } from './differences.js';
 import { drawManorPainting, drawRainLayer } from './scene.js';
 import { ManorAudio } from './audio.js';
@@ -26,6 +29,15 @@ for (const p of panels) {
 const audio = new ManorAudio();
 const shot = new URLSearchParams(location.search).get('shot');
 
+// Combo flame, drawn rather than borrowed from the emoji set: a
+// gold outer tongue with a paler heart, sized in ems so it sits
+// on the serif baseline like a gilt initial.
+const FLAME_SVG = '<svg class="combo-flame" viewBox="0 0 24 32" aria-hidden="true">'
+  + '<path d="M12 1c1.2 5.4-4.6 7.8-4.6 13a4.9 4.9 0 0 0 9.8.6C17.2 11 15 8.6 13.6 6c1.9 1.2 3.4 3.3 4.2 5.8'
+  + '2.4 7.3-1.9 14.2-7.4 14.2C5.6 26 2 21.9 2 16.6 2 9.9 8.7 6.4 12 1z" fill="#e8862a"/>'
+  + '<path d="M12 12.5c.7 3-2.4 4.4-2.4 7a2.7 2.7 0 0 0 5.4.3c.1-2.4-1.4-4-3-7.3z" fill="#ffd98a"/>'
+  + '</svg>';
+
 const state = {
   mode: 'title', // title | playing | paused | clear | failed | win
   night: 0,
@@ -41,6 +53,7 @@ const state = {
   hover: null, // { panel, x, y } in normalised coords
   wrongMarks: [], // { panel, x, y, at }
   hintMark: null, // { id, at }
+  lastFind: null, // { id, at, points } — sparkle burst + floating score
   totalFound: 0,
 };
 
@@ -65,8 +78,8 @@ function paintNight() {
   state.diffs = diffsForNight(night.diffs);
   const leftCtx = panels[0].painting.getContext('2d');
   const rightCtx = panels[1].painting.getContext('2d');
-  drawManorPainting(leftCtx, PANEL_W, PANEL_H, new Set(), night.seed);
-  drawManorPainting(rightCtx, PANEL_W, PANEL_H, variantSetFor(night.diffs), night.seed);
+  drawManorPainting(leftCtx, PANEL_W, PANEL_H, new Set(), night.seed, night.mood);
+  drawManorPainting(rightCtx, PANEL_W, PANEL_H, variantSetFor(night.diffs), night.seed, night.mood);
 }
 
 function updateHud() {
@@ -77,15 +90,31 @@ function updateHud() {
     `Night ${state.night + 1} of ${NIGHTS.length} — ${NIGHTS[state.night].name}`;
   $('hud-found').textContent = `${found} / ${total}`;
   $('hud-remain').textContent = remain === 1 ? '1 remains' : `${remain} remain`;
+  // One pip per lie: hollow while it hides, gold once caught.
+  const pips = $('hud-pips');
+  if (pips.childElementCount !== total) {
+    pips.replaceChildren(...Array.from({ length: total }, () => {
+      const pip = document.createElement('span');
+      pip.className = 'pip';
+      return pip;
+    }));
+  }
+  [...pips.children].forEach((pip, i) => pip.classList.toggle('caught', i < found));
   $('hud-time').textContent = formatTime(state.timeLeft);
   const frac = Math.max(0, Math.min(1, state.timeLeft / state.nightSeconds));
   const fill = $('timer-fill');
   fill.style.width = `${frac * 100}%`;
-  const low = state.timeLeft <= 20 && state.mode === 'playing';
+  // Amber under 45s, red under 20s — pressure you can see coming.
+  const low = state.timeLeft <= TIMER_LOW_SECONDS && state.mode === 'playing';
+  const warn = !low && state.timeLeft <= TIMER_WARN_SECONDS && state.mode === 'playing';
   fill.classList.toggle('low', low);
+  fill.classList.toggle('warn', warn);
   $('hud-time').classList.toggle('low', low);
+  $('hud-time').classList.toggle('warn', warn);
   $('hud-score').textContent = String(state.score);
-  $('hud-combo').textContent = state.combo >= 2 ? `×${state.combo} 🔥` : '—';
+  $('hud-combo').innerHTML = state.combo >= 2
+    ? `×${state.combo}${FLAME_SVG}`
+    : '—';
   $('hud-combo-wrap').classList.toggle('hot', state.combo >= 3);
   $('hud-hints').textContent = `×${state.hintsLeft}`;
   $('btn-hint').disabled = state.mode !== 'playing' || state.hintsLeft <= 0;
@@ -108,6 +137,7 @@ function startNight(index, keepScore) {
   state.timeLeft = state.nightSeconds;
   state.wrongMarks = [];
   state.hintMark = null;
+  state.lastFind = null;
   if (!keepScore) state.score = 0;
   state.scoreAtNightStart = state.score;
   paintNight();
@@ -150,6 +180,7 @@ function nightCleared() {
   } else {
     state.mode = 'clear';
     $('clear-kicker').textContent = `Night ${state.night + 1} cleared`;
+    $('clear-flavour').textContent = NIGHTS[state.night].flavour;
     $('clear-detail').textContent =
       `Time bonus +${bonus} · next: Night ${state.night + 2} — ${NIGHTS[state.night + 1].name}`;
     $('clear-score').textContent = String(state.score);
@@ -242,6 +273,7 @@ function handleClick(panelIndex, point) {
     const points = SCORE.find + (state.combo - 1) * SCORE.comboStep;
     state.score += points;
     state.found.set(hit.id, performance.now());
+    state.lastFind = { id: hit.id, at: performance.now(), points };
     state.totalFound += 1;
     if (state.hintMark && state.hintMark.id === hit.id) state.hintMark = null;
     audio.chime(state.combo);
@@ -364,6 +396,52 @@ function drawRing(ctx, diff, now, style) {
   ctx.restore();
 }
 
+// The moment a lie is caught: eight gold sparks fly off the ring
+// while the points it paid float up and fade. Drawn on both
+// panels, like the ring itself. In screenshot mode the burst is
+// held at a fixed age so the pose is deterministic — it is still
+// the real renderer drawing real state, just with time stopped.
+function drawSparkle(ctx, diff, now) {
+  if (!state.lastFind || state.lastFind.id !== diff.id) return;
+  const age = shot ? 0.34 : (now - state.lastFind.at) / 1000;
+  if (age < 0 || age > 1.15) return;
+  const cx = diff.x * PANEL_W;
+  const cy = diff.y * PANEL_H;
+  const ringR = Math.max(24, diff.r * PANEL_W);
+  ctx.save();
+  // Sparks: out fast, then drifting and dimming.
+  const travel = 1 - Math.pow(1 - Math.min(1, age / 0.55), 3);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + 0.31;
+    const dist = ringR * (0.85 + travel * 0.75) + (i % 3) * 5;
+    const sx = cx + Math.cos(a) * dist;
+    const sy = cy + Math.sin(a) * dist - age * 9;
+    const r = (i % 2 ? 3.4 : 4.6) * (1 - age / 1.3);
+    ctx.globalAlpha = Math.max(0, 1 - age / 1.05);
+    ctx.fillStyle = i % 2 ? '#f2c94c' : '#ffe9a8';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - r * 1.7);
+    ctx.quadraticCurveTo(sx, sy, sx + r * 1.7, sy);
+    ctx.quadraticCurveTo(sx, sy, sx, sy + r * 1.7);
+    ctx.quadraticCurveTo(sx, sy, sx - r * 1.7, sy);
+    ctx.quadraticCurveTo(sx, sy, sx, sy - r * 1.7);
+    ctx.fill();
+  }
+  // Floating points, serif gold with a dark halo for legibility.
+  const rise = Math.min(1, age / 0.9);
+  ctx.globalAlpha = Math.max(0, 1 - Math.max(0, age - 0.55) / 0.6);
+  ctx.font = 'italic 600 25px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'center';
+  const label = `+${state.lastFind.points}`;
+  const ly = cy - ringR - 12 - rise * 26;
+  ctx.strokeStyle = 'rgba(10,10,18,0.85)';
+  ctx.lineWidth = 4.5;
+  ctx.strokeText(label, cx, ly);
+  ctx.fillStyle = '#ffd98a';
+  ctx.fillText(label, cx, ly);
+  ctx.restore();
+}
+
 function drawWrongMark(ctx, mark, now) {
   const age = (now - mark.at) / 1000;
   if (age > 0.85) return;
@@ -416,9 +494,13 @@ function render(now) {
   for (const [index, panel] of panels.entries()) {
     const { ctx } = panel;
     ctx.drawImage(panel.painting, 0, 0);
-    drawRainLayer(ctx, PANEL_W, PANEL_H, phase, NIGHTS[state.night].seed, 0.2);
+    const mood = MOODS[NIGHTS[state.night].mood];
+    drawRainLayer(ctx, PANEL_W, PANEL_H, phase, NIGHTS[state.night].seed, mood.rain, mood.slant);
     for (const diff of state.diffs) {
-      if (state.found.has(diff.id)) drawRing(ctx, diff, now, 'found');
+      if (state.found.has(diff.id)) {
+        drawRing(ctx, diff, now, 'found');
+        drawSparkle(ctx, diff, now);
+      }
       else if (state.mode === 'failed') drawRing(ctx, diff, now, 'reveal');
     }
     if (state.hintMark && state.mode === 'playing') {
@@ -458,10 +540,19 @@ function loop(now) {
 
 function applyShot(name) {
   const longAgo = performance.now() - 5000;
-  const pose = (night, foundCount, timeLeft, score, combo, hints) => {
+  // Found sets are chosen by id, not by list order: every ring in
+  // a screenshot must circle something a viewer can actually
+  // verify differs at thumbnail size — clock hands, a figure in
+  // the window, a statue's orb — never a patch of empty sky where
+  // stars used to be.
+  const pose = (night, foundIds, timeLeft, score, combo, hints, sparkleId, sparklePoints) => {
     state.night = night;
     paintNight();
-    state.found = new Map(state.diffs.slice(0, foundCount).map((d) => [d.id, longAgo]));
+    const foundCount = foundIds.length;
+    state.found = new Map(foundIds.map((id) => [id, longAgo]));
+    state.lastFind = sparkleId
+      ? { id: sparkleId, at: performance.now(), points: sparklePoints }
+      : null;
     state.nightSeconds = NIGHTS[night].seconds;
     state.timeLeft = timeLeft;
     state.score = score;
@@ -472,15 +563,20 @@ function applyShot(name) {
     state.totalFound = foundCount;
   };
   if (name === 'cover') {
-    pose(1, 3, 107, 1240, 3, 2);
+    // Night 2, indigo: the clock's hour, the figure at the
+    // window, the statue's orb — top, middle, bottom of frame.
+    pose(1, ['clock', 'window-figure', 'statue'], 107, 1240, 3, 2, 'statue', 140);
     state.mode = 'playing';
     showOverlay(null);
   } else if (name === 'late') {
-    pose(3, 5, 64, 2860, 4, 1);
+    // Night 4, violet dusk, clock amber at 0:44: weathervane,
+    // tower curtains, ivy, roses, the two-flame path lantern.
+    pose(3, ['weathervane', 'tower-window-right', 'ivy', 'roses', 'path-lantern'],
+      44, 2860, 4, 1, 'path-lantern', 160);
     state.mode = 'playing';
     showOverlay(null);
   } else if (name === 'win') {
-    pose(4, 9, 38, 4680, 6, 1);
+    pose(4, NIGHTS[4].diffs, 38, 4680, 6, 1, null, 0);
     state.totalFound = 39;
     state.bestCombo = 7;
     state.mode = 'win';
