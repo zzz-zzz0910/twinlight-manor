@@ -37,7 +37,7 @@ export const DIFFERENCES = {
   ivy:                 { x: 0.205, y: 0.575, r: 0.055, key: 'ivy',                 subtle: 3, label: 'the ivy has crept further up' },
   wreath:              { x: 0.500, y: 0.605, r: 0.055, key: 'wreath',              subtle: 1, label: 'the door wreath is gone' },
   parcel:              { x: 0.450, y: 0.665, r: 0.045, key: 'parcel',              subtle: 3, label: 'a parcel waits by the door' },
-  roses:               { x: 0.730, y: 0.660, r: 0.055, key: 'roses',               subtle: 3, label: 'the rose bush lost its blooms' },
+  roses:               { x: 0.730, y: 0.660, r: 0.055, key: 'roses',               subtle: 3, label: 'the roses have turned pale' },
 
   // ---- garden, fence and path -----------------------------------
   owl:            { x: 0.125, y: 0.430, r: 0.055, key: 'owl',            subtle: 1, label: 'the owl has closed its eyes' },
@@ -47,7 +47,9 @@ export const DIFFERENCES = {
   'gate-ajar':    { x: 0.500, y: 0.750, r: 0.060, key: 'gate-ajar',      subtle: 2, label: 'the gate stands ajar' },
   cat:            { x: 0.605, y: 0.795, r: 0.055, key: 'cat',            subtle: 2, label: 'the cat flicks its tail the other way' },
   fountain:       { x: 0.155, y: 0.825, r: 0.065, key: 'fountain',       subtle: 1, label: 'the fountain has fallen silent' },
-  statue:         { x: 0.850, y: 0.815, r: 0.060, key: 'statue',         subtle: 2, label: 'the statue holds a glowing orb' },
+  // Centred between the outstretched hand and the robe, low
+  // enough that the found-ring never slices through her head.
+  statue:         { x: 0.830, y: 0.805, r: 0.062, key: 'statue',         subtle: 2, label: 'the statue holds a glowing orb' },
   'path-lantern': { x: 0.655, y: 0.845, r: 0.050, key: 'path-lantern',   subtle: 3, label: 'a path lantern has two flames' },
   puddle:         { x: 0.295, y: 0.900, r: 0.060, key: 'puddle',         subtle: 2, label: 'the puddle reflects the moon' },
   'puddle-right': { x: 0.705, y: 0.915, r: 0.055, key: 'puddle-right',   subtle: 3, label: 'a window glitters in the puddle' },

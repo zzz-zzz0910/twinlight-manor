@@ -115,10 +115,10 @@ body {
    gallery does not stock those. */
 .combo-flame {
   display: inline-block;
-  width: 0.72em; height: 0.95em;
-  margin-left: 0.14em;
-  vertical-align: -0.08em;
-  filter: drop-shadow(0 0 5px rgba(255, 140, 40, 0.65));
+  width: 1.02em; height: 1.34em;
+  margin-left: 0.16em;
+  vertical-align: -0.3em;
+  filter: drop-shadow(0 0 7px rgba(255, 140, 40, 0.8));
 }
 
 .hud-actions { margin-left: auto; display: flex; gap: 8px; }
@@ -226,8 +226,10 @@ body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(7, 9, 16, 0.55);
-  backdrop-filter: blur(2.5px) brightness(0.82);
+  background: rgba(7, 9, 16, 0.5);
+  /* Light blur only: the paintings and their gold rings should
+     stay readable behind title and victory cards. */
+  backdrop-filter: blur(1.4px) brightness(0.88);
   z-index: 10;
 }
 .overlay.hidden { display: none; }

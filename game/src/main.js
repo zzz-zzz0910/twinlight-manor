@@ -259,13 +259,21 @@ function handleClick(panelIndex, point) {
   audio.unlock();
   audio.startRain();
 
-  // Clicking an already-ringed lie is forgiven, not punished.
-  for (const diff of state.diffs) {
-    if (state.found.has(diff.id) && distTo(point, diff) <= diff.r) return;
-  }
+  // Nearest unfound lie first. Only if the click catches nothing
+  // new do we forgive it for landing on an already-ringed lie —
+  // checking forgiveness first would let a found ring swallow
+  // clicks meant for a hiding neighbour whose centre happens to
+  // fall inside the found ring's radius (night 5's shingle patch
+  // sits inside the dormer's reach, and was unclickable).
   const hit = state.diffs
     .filter((d) => !state.found.has(d.id))
     .sort((a, b) => distTo(point, a) - distTo(point, b))[0];
+  if (!hit || distTo(point, hit) > hit.r) {
+    const alreadyRinged = state.diffs.some(
+      (d) => state.found.has(d.id) && distTo(point, d) <= d.r,
+    );
+    if (alreadyRinged) return;
+  }
 
   if (hit && distTo(point, hit) <= hit.r) {
     state.combo += 1;
@@ -360,7 +368,14 @@ function drawRing(ctx, diff, now, style) {
   ctx.save();
   ctx.globalAlpha = alpha;
   const gold = style === 'found';
-  ctx.strokeStyle = gold ? 'rgba(255, 205, 92, 0.28)' : 'rgba(210, 220, 240, 0.30)';
+  // A dark under-stroke first, so the ring keeps its edge over
+  // lamplit windows and pale sky alike — and at thumbnail size.
+  ctx.strokeStyle = 'rgba(8, 10, 18, 0.45)';
+  ctx.lineWidth = 11;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = gold ? 'rgba(255, 205, 92, 0.34)' : 'rgba(210, 220, 240, 0.34)';
   ctx.lineWidth = 9;
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -563,14 +578,18 @@ function applyShot(name) {
     state.totalFound = foundCount;
   };
   if (name === 'cover') {
-    // Night 2, indigo: the clock's hour, the figure at the
-    // window, the statue's orb — top, middle, bottom of frame.
-    pose(1, ['clock', 'window-figure', 'statue'], 107, 1240, 3, 2, 'statue', 140);
+    // Night 2, indigo: the clock's hour up top, the figure at
+    // the window mid-frame, and the moon caught in the puddle
+    // below — three lies a stranger can verify in ten seconds,
+    // each ring circling something plainly present in both
+    // paintings and plainly different between them.
+    pose(1, ['clock', 'window-figure', 'puddle'], 107, 1240, 3, 2, 'puddle', 140);
     state.mode = 'playing';
     showOverlay(null);
   } else if (name === 'late') {
-    // Night 4, violet dusk, clock amber at 0:44: weathervane,
-    // tower curtains, ivy, roses, the two-flame path lantern.
+    // Night 4, grey-plum dusk, clock amber at 0:44: weathervane,
+    // tower curtains, overgrown ivy, moon-pale roses and the
+    // two-flame path lantern — every ring full on both sides.
     pose(3, ['weathervane', 'tower-window-right', 'ivy', 'roses', 'path-lantern'],
       44, 2860, 4, 1, 'path-lantern', 160);
     state.mode = 'playing';

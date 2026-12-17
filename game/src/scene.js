@@ -102,6 +102,38 @@ function drawSky(ctx, w, h, X, Y, S, rand, has) {
 
   drawMoon(ctx, X, Y, S, has);
   drawClouds(ctx, X, Y, S, has);
+  // The catalogue's star cluster is a proper little constellation
+  // — seven bright points joined by hairlines, upper left — so
+  // its absence in the lying painting is a shape gone missing,
+  // not a few anonymous specks. Painted over the cloud layer so
+  // it stays legible; fixed coordinates, no rand spent.
+  if (!has('stars')) {
+    const pts = [
+      [0.102, 0.132], [0.128, 0.094], [0.154, 0.118], [0.176, 0.068],
+      [0.202, 0.096], [0.216, 0.058], [0.144, 0.052],
+    ];
+    ctx.strokeStyle = 'rgba(220,228,255,0.34)';
+    ctx.lineWidth = Math.max(1, S(0.0016));
+    ctx.beginPath();
+    pts.forEach(([px, py], i) => {
+      if (i === 0) ctx.moveTo(X(px), Y(py));
+      else ctx.lineTo(X(px), Y(py));
+    });
+    ctx.stroke();
+    for (const [px, py] of pts) {
+      const r = S(0.0075);
+      ctx.strokeStyle = 'rgba(255,244,205,0.95)';
+      ctx.lineWidth = Math.max(1.2, S(0.0024));
+      ctx.beginPath();
+      ctx.moveTo(X(px) - r, Y(py)); ctx.lineTo(X(px) + r, Y(py));
+      ctx.moveTo(X(px), Y(py) - r); ctx.lineTo(X(px), Y(py) + r);
+      ctx.stroke();
+      ctx.fillStyle = '#fff6d8';
+      ctx.beginPath();
+      ctx.arc(X(px), Y(py), S(0.0032), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   if (has('bat')) drawBat(ctx, X(0.305), Y(0.16), S(0.035));
 
   // Far hills first — two sleeping ridges and a neighbour's
@@ -788,22 +820,48 @@ function drawDoor(ctx, X, Y, S, has) {
 }
 
 function drawIvy(ctx, X, Y, S, rand, tall) {
-  // Ivy on the left tower: a modest patch normally, creeping far
-  // higher in the lying painting. Same leaf scatter either way —
-  // the tall version simply keeps going.
+  // Ivy climbing the left tower. Both paintings have a real,
+  // leafy patch — the honest one stops below the shutter line,
+  // the lying one keeps creeping up past it, brighter and
+  // berry-dotted, so the difference is height and vigour rather
+  // than presence versus bare wall. The leaf scatter is rolled
+  // identically either way; only where it lands changes.
   const leaves = [];
-  for (let i = 0; i < 130; i++) {
+  for (let i = 0; i < 150; i++) {
     leaves.push([rand(), rand(), rand()]);
   }
+  // A woody stem under the leaves, reaching as high as they do.
+  const top = tall ? 0.435 : 0.54;
+  ctx.strokeStyle = 'rgba(30,42,30,0.9)';
+  ctx.lineWidth = Math.max(1.5, S(0.004));
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(X(0.205), Y(0.69));
+  ctx.quadraticCurveTo(X(0.196), Y((0.69 + top) / 2), X(0.208), Y(top + 0.015));
+  ctx.stroke();
   for (const [u, v, s] of leaves) {
-    const top = tall ? 0.46 : 0.6;
     const ly = 0.685 - v * (0.685 - top);
-    const spread = 0.028 * (1 - v * 0.55);
+    const spread = 0.03 * (1 - v * 0.5);
     const lx = 0.205 + (u - 0.5) * 2 * spread;
-    ctx.fillStyle = s > 0.5 ? 'rgba(44,84,54,0.9)' : 'rgba(32,64,42,0.9)';
+    const lush = tall && v > 0.45;
+    ctx.fillStyle = lush
+      ? (s > 0.5 ? 'rgba(72,128,74,0.95)' : 'rgba(52,102,60,0.95)')
+      : (s > 0.5 ? 'rgba(50,94,60,0.92)' : 'rgba(36,70,46,0.92)');
     ctx.beginPath();
-    ctx.ellipse(X(lx), Y(ly), S(0.007 + s * 0.006), S(0.005 + s * 0.004), u * 3, 0, Math.PI * 2);
+    ctx.ellipse(
+      X(lx), Y(ly),
+      S(0.008 + s * 0.0065), S(0.0058 + s * 0.0045),
+      u * 3, 0, Math.PI * 2,
+    );
     ctx.fill();
+    // Pale berries only on the overgrown upper reach — a second,
+    // smaller tell for eyes that found the height first.
+    if (lush && s > 0.78) {
+      ctx.fillStyle = 'rgba(214,224,196,0.9)';
+      ctx.beginPath();
+      ctx.arc(X(lx + 0.006), Y(ly - 0.006), S(0.0034), 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
 
@@ -1157,34 +1215,35 @@ function drawStatue(ctx, X, Y, S, orb) {
   ctx.fill();
   // Neck, then shoulders sloping away from it.
   ctx.fillStyle = '#6d7694';
-  ctx.fillRect(X(cx - 0.006), Y(0.744), X(0.012), Y(0.016));
+  ctx.fillRect(X(cx - 0.0075), Y(0.742), X(0.015), Y(0.018));
   ctx.fillStyle = '#5d6684';
   ctx.beginPath();
-  ctx.ellipse(X(cx), Y(0.762), S(0.027), S(0.013), 0, 0, Math.PI * 2);
+  ctx.ellipse(X(cx), Y(0.762), S(0.028), S(0.0135), 0, 0, Math.PI * 2);
   ctx.fill();
-  // Head, bowed a little toward the path; hair swept into a bun
+  // Head, generously carved so she reads as a person at thumbnail
+  // size, bowed a little toward the path; hair swept into a bun
   // with a carved wave, face in shadow except one moonlit cheek.
-  ctx.fillStyle = '#828cab';
+  ctx.fillStyle = '#8a94b4';
   ctx.beginPath();
-  ctx.ellipse(X(cx - 0.002), Y(0.734), S(0.0165), S(0.019), 0.12, 0, Math.PI * 2);
+  ctx.ellipse(X(cx - 0.002), Y(0.73), S(0.0205), S(0.0235), 0.12, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#565f7c';
   ctx.beginPath();
-  ctx.arc(X(cx - 0.002), Y(0.722), S(0.016), Math.PI * 0.95, Math.PI * 2.05);
-  ctx.quadraticCurveTo(X(cx - 0.002), Y(0.73), X(cx - 0.018), Y(0.726));
+  ctx.arc(X(cx - 0.002), Y(0.716), S(0.02), Math.PI * 0.95, Math.PI * 2.05);
+  ctx.quadraticCurveTo(X(cx - 0.002), Y(0.726), X(cx - 0.022), Y(0.721));
   ctx.closePath();
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(X(cx + 0.013), Y(0.718), S(0.0095), 0, Math.PI * 2);
+  ctx.arc(X(cx + 0.016), Y(0.711), S(0.0115), 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(220,228,248,0.45)';
-  ctx.lineWidth = Math.max(1, S(0.002));
+  ctx.strokeStyle = 'rgba(226,234,252,0.55)';
+  ctx.lineWidth = Math.max(1, S(0.0024));
   ctx.beginPath();
-  ctx.arc(X(cx - 0.002), Y(0.734), S(0.0165), Math.PI * 1.05, Math.PI * 1.7);
+  ctx.arc(X(cx - 0.002), Y(0.73), S(0.0205), Math.PI * 1.05, Math.PI * 1.7);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(30,34,52,0.5)';
+  ctx.strokeStyle = 'rgba(30,34,52,0.55)';
   ctx.beginPath();
-  ctx.arc(X(cx - 0.008), Y(0.74), S(0.007), Math.PI * 0.2, Math.PI * 0.8);
+  ctx.arc(X(cx - 0.009), Y(0.738), S(0.0085), Math.PI * 0.2, Math.PI * 0.8);
   ctx.stroke();
   // Far arm folded across the waist, gathering the robe.
   ctx.strokeStyle = '#646e8c';
@@ -1207,21 +1266,23 @@ function drawStatue(ctx, X, Y, S, orb) {
   ctx.ellipse(X(cx - 0.048), Y(0.797), S(0.0075), S(0.0045), -0.5, 0, Math.PI * 2);
   ctx.fill();
   if (orb) {
-    const glow = ctx.createRadialGradient(X(cx - 0.048), Y(0.786), 1, X(cx - 0.048), Y(0.786), S(0.068));
-    glow.addColorStop(0, 'rgba(255,220,150,0.9)');
-    glow.addColorStop(0.4, 'rgba(255,205,120,0.38)');
+    // A proper little moon in her hand: wide halo, bright core,
+    // so the lie survives being shrunk to a contact-sheet cell.
+    const glow = ctx.createRadialGradient(X(cx - 0.048), Y(0.786), 1, X(cx - 0.048), Y(0.786), S(0.08));
+    glow.addColorStop(0, 'rgba(255,224,158,0.95)');
+    glow.addColorStop(0.4, 'rgba(255,205,120,0.45)');
     glow.addColorStop(1, 'rgba(255,205,120,0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(X(cx - 0.048), Y(0.786), S(0.068), 0, Math.PI * 2);
+    ctx.arc(X(cx - 0.048), Y(0.786), S(0.08), 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fff3cf';
     ctx.beginPath();
-    ctx.arc(X(cx - 0.048), Y(0.786), S(0.0155), 0, Math.PI * 2);
+    ctx.arc(X(cx - 0.048), Y(0.786), S(0.0195), 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
     ctx.beginPath();
-    ctx.arc(X(cx - 0.053), Y(0.781), S(0.005), 0, Math.PI * 2);
+    ctx.arc(X(cx - 0.054), Y(0.78), S(0.006), 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -1240,22 +1301,31 @@ function drawBushes(ctx, X, Y, S, rand, has) {
       ctx.ellipse(X(bx), Y(by), S(r * 0.62), S(r * 0.44), 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Rose positions are rolled whether or not they are drawn, so
-    // the shared rand sequence never diverges between panels.
+    // Bloom positions are rolled whether or not they are drawn,
+    // so the shared rand sequence never diverges between panels.
+    // `roses` is a colour, or false for a plain green bush: the
+    // lying bush keeps every bloom but they have drained pale,
+    // which reads at a glance far better than blooms vanishing.
     const blooms = [];
-    for (let i = 0; i < 11; i++) blooms.push([rand() * Math.PI * 2, rand() * 0.8]);
+    for (let i = 0; i < 13; i++) blooms.push([rand() * Math.PI * 2, rand() * 0.82]);
     if (roses) {
-      ctx.fillStyle = '#c85a6a';
       for (const [a, rr] of blooms) {
+        const bx = X(cx + Math.cos(a) * r * rr);
+        const by = Y(cy + Math.sin(a) * r * 0.42 * rr);
+        ctx.fillStyle = roses;
         ctx.beginPath();
-        ctx.arc(X(cx + Math.cos(a) * r * rr), Y(cy + Math.sin(a) * r * 0.42 * rr), S(0.0055), 0, Math.PI * 2);
+        ctx.arc(bx, by, S(0.0072), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,240,220,0.75)';
+        ctx.beginPath();
+        ctx.arc(bx - S(0.002), by - S(0.002), S(0.0026), 0, Math.PI * 2);
         ctx.fill();
       }
     }
   };
-  bush(0.27, 0.662, 0.055, true);
-  // The lie: the right-hand rose bush has lost every bloom.
-  bush(0.73, 0.66, 0.058, !has('roses'));
+  bush(0.27, 0.662, 0.055, '#c85a6a');
+  // The lie: the right-hand roses have turned moon-pale.
+  bush(0.73, 0.66, 0.058, has('roses') ? '#e6ddf0' : '#c85a6a');
   bush(0.375, 0.672, 0.04, false);
   bush(0.625, 0.672, 0.04, false);
 }
@@ -1620,23 +1690,27 @@ function drawFlowerbeds(ctx, X, Y, S, rand, violet) {
   bed(0.61, 0.94, ['#c85a6a', '#e6e2f2', '#e9a13c']);
 }
 
-// Low mist lying over the garden: two soft horizontal bands, one
-// at the manor's feet and one across the fence line. Painted over
-// the garden but under the vignette; identical in both panels, and
-// thin enough that no lie can hide inside it.
+// Low mist lying over the garden in soft horizontal bands: one
+// at the manor's feet, one drifting across the fence line, one
+// pooling over the flowerbeds. Painted over the garden but under
+// the vignette; identical in both panels. Present enough to read
+// as weather at thumbnail size, sheer enough that no lie can
+// hide inside it.
 function drawMist(ctx, X, Y, S) {
   const band = (cy, rx, ry, alpha) => {
     const g = ctx.createRadialGradient(X(0.5), Y(cy), S(0.05), X(0.5), Y(cy), S(rx));
     g.addColorStop(0, `rgba(${mood.mist},${alpha})`);
+    g.addColorStop(0.55, `rgba(${mood.mist},${alpha * 0.55})`);
     g.addColorStop(1, `rgba(${mood.mist},0)`);
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.ellipse(X(0.5), Y(cy), S(rx), S(ry), 0, 0, Math.PI * 2);
     ctx.fill();
   };
-  band(0.685, 0.62, 0.045, 0.18);
-  band(0.79, 0.58, 0.035, 0.13);
-  band(0.93, 0.66, 0.04, 0.08);
+  band(0.685, 0.64, 0.052, 0.3);
+  band(0.745, 0.6, 0.04, 0.2);
+  band(0.815, 0.58, 0.038, 0.17);
+  band(0.93, 0.68, 0.045, 0.13);
 }
 
 // ---------------------------------------------------------------- rain

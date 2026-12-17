@@ -96,11 +96,13 @@ export const MOODS = {
     lawn: ['#173a2a', '#102a1e', '#081c12'],
     mist: '140,200,196', rain: 0.23, slant: 0.014,
   },
+  // Violet dusk, kept grey-plum rather than grape: the hue says
+  // "fourth night" without fighting the window gold for attention.
   violet: {
-    sky: ['#130a28', '#26164a', '#3e2763', '#51366a'],
-    cloud: '76,52,110', hill: '#1c1038', treeline: '#1a0f34',
+    sky: ['#100d24', '#1f1a3a', '#302852', '#40365c'],
+    cloud: '60,52,92', hill: '#181230', treeline: '#150f2c',
     lawn: ['#1c2f26', '#13231b', '#0a1710'],
-    mist: '196,164,220', rain: 0.26, slant: 0.016,
+    mist: '178,166,208', rain: 0.26, slant: 0.016,
   },
   ember: {
     sky: ['#05060e', '#0c0e1c', '#181a2c', '#262238'],
